@@ -31,3 +31,4 @@ use the editor.
 
 - Demo data lives in src/lib/seed.ts; screens simulate AI (no gateway calls) so the pitch works offline without credentials.
 - Shared nav, engine selector and page header live in src/components/AppShell.tsx; each route wraps itself in AppShell.
+- Shadow Scan scenarios are defined together in src/lib/seed.ts and drive interview choices, scan sources and diagnosis; a single selected scenario prevents mismatched demo data.

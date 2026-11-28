@@ -2,13 +2,15 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, RotateCcw, Sparkle } from "lucide-react";
 import { AppShell, ModelTag, card } from "@/components/AppShell";
-import { blindSpots, sources } from "@/lib/seed";
+import { scanScenarios, type ScanScenario } from "@/lib/seed";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Shadow Scan — Mycelium" },
-      { name: "description", content: "Onboarding sin formularios: Mycelium mapea tu CRM, correo, Slack y Drive y detecta puntos ciegos al instante." },
+      { name: "description", content: "Onboarding sin formularios: Mycelium cruza tus fuentes y detecta riesgos en ventas, renovaciones, margen, delivery y contratos." },
       { property: "og:title", content: "Shadow Scan — Mycelium" },
       { property: "og:description", content: "Onboarding sin formularios que detecta puntos ciegos comerciales al instante." },
       { property: "og:type", content: "website" },
@@ -18,18 +20,36 @@ export const Route = createFileRoute("/")({
   component: Onboarding,
 });
 
-const roles = ["Head of Sales", "RevOps Lead", "Account Executive", "CFO / Finanzas"];
-const pains = ["Deals que se enfrían sin aviso", "No sé por qué se tomó una decisión", "El hand-off a Operaciones se rompe"];
-// Each pain highlights the blind spot at the same index in seed.blindSpots.
+const roles = ["Head of Sales", "RevOps Lead", "Account Executive", "CFO / Finanzas", "Customer Success / RevOps", "Operaciones / Delivery", "Legal / Compliance"];
+const pains = scanScenarios.map((scenario) => scenario.pain);
 
 function Onboarding() {
   const [step, setStep] = useState<"chat" | "scan" | "aha">("chat");
   const [role, setRole] = useState<string | null>(null);
   const [pain, setPain] = useState<string | null>(null);
+  const scenario = scanScenarios.find((item) => item.pain === pain) ?? scanScenarios[0];
   const reset = () => { setRole(null); setPain(null); setStep("chat"); };
+  const pickScenario = (id: string) => {
+    const next = scanScenarios.find((item) => item.id === id);
+    if (!next) return;
+    setPain(next.pain);
+    setRole(next.role);
+    if (step === "chat") setStep("scan");
+  };
 
   return (
     <AppShell>
+      <div className="mb-8 max-w-2xl">
+        <label id="scenario-label" className="mb-2 block text-xs font-medium text-muted-foreground">Selector rápido de escenario</label>
+        <Select value={pain ? scenario.id : ""} onValueChange={pickScenario}>
+          <SelectTrigger aria-labelledby="scenario-label" className="h-auto min-h-10 whitespace-normal [&>span]:line-clamp-none [&>span]:text-left">
+            <SelectValue placeholder="Elegir escenario" />
+          </SelectTrigger>
+          <SelectContent>
+            {scanScenarios.map((item, i) => <SelectItem key={item.id} value={item.id} className="max-w-[calc(100vw-3rem)] whitespace-normal">{i + 1}. {item.pain}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
       {step === "chat" && (
         <div className="mx-auto max-w-2xl">
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-primary">Zero-Form Shadow Scan</p>
@@ -45,16 +65,16 @@ function Onboarding() {
             {pain && (
               <div className="flex items-center justify-between gap-4 pt-2">
                 <ModelTag model="Claude" task="entrevista" />
-                <button onClick={() => setStep("scan")} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground glow-border">
+                <Button onClick={() => setStep("scan")} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground glow-border">
                   Conectar mis fuentes <ArrowRight className="size-4" />
-                </button>
+                </Button>
               </div>
             )}
           </div>
         </div>
       )}
-      {step === "scan" && <Scan onDone={() => setStep("aha")} />}
-      {step === "aha" && <Aha role={role ?? "Head of Sales"} pain={pain} onReset={reset} onChangePain={() => { setPain(null); setStep("chat"); }} />}
+      {step === "scan" && <Scan key={scenario.id} scenario={scenario} onDone={() => setStep("aha")} />}
+      {step === "aha" && <Aha role={role ?? scenario.role} scenario={scenario} onReset={reset} onChangePain={() => { setPain(null); setStep("chat"); }} />}
     </AppShell>
   );
 }
@@ -70,7 +90,7 @@ function Bot({ text }: { text: string }) {
 function User({ text, onChange }: { text: string; onChange: () => void }) {
   return (
     <div className="flex items-center justify-end gap-2 animate-in fade-in">
-      <button onClick={onChange} className="text-xs text-muted-foreground underline-offset-2 hover:text-primary hover:underline">Cambiar</button>
+      <Button variant="link" size="sm" onClick={onChange} className="text-xs text-muted-foreground underline-offset-2 hover:text-primary hover:underline">Cambiar</Button>
       <p className="rounded-2xl rounded-br-sm bg-secondary px-4 py-2 text-sm">{text}</p>
     </div>
   );
@@ -80,7 +100,7 @@ function Choices({ items, value, onPick }: { items: string[]; value: string | nu
   return (
     <div className="flex flex-wrap gap-2 pl-10">
       {items.map((i) => (
-        <button key={i} onClick={() => onPick(i)} className="rounded-full border border-border px-3 py-1.5 text-sm text-muted-foreground transition hover:border-primary/50 hover:text-foreground">{i}</button>
+        <Button variant="outline" key={i} onClick={() => onPick(i)} className="h-auto whitespace-normal rounded-lg border border-border px-3 py-1.5 text-left text-sm text-muted-foreground transition hover:border-primary/50 hover:text-foreground">{i}</Button>
       ))}
     </div>
   );
@@ -88,7 +108,8 @@ function Choices({ items, value, onPick }: { items: string[]; value: string | nu
 
 const extra = [[35, 40], [62, 35], [50, 66], [30, 58], [70, 60], [45, 25], [58, 80]] as const;
 
-function Scan({ onDone }: { onDone: () => void }) {
+function Scan({ scenario, onDone }: { scenario: ScanScenario; onDone: () => void }) {
+  const sources = scenario.sources;
   const [n, setN] = useState(0);
   useEffect(() => {
     if (n >= sources.length + 2) return;
@@ -98,7 +119,7 @@ function Scan({ onDone }: { onDone: () => void }) {
   const done = n >= sources.length + 2;
   return (
     <div className="grid gap-8 md:grid-cols-[1.4fr_1fr]">
-      <div className={`${card} relative aspect-[4/3] overflow-hidden`}>
+      <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-border bg-surface">
         <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" preserveAspectRatio="none">
           {sources.map((s, i) => i < n && (
             <g key={s.id}>
@@ -115,7 +136,7 @@ function Scan({ onDone }: { onDone: () => void }) {
           <span className="size-5 rounded-full bg-primary animate-node" />
         </div>
         {sources.map((s, i) => (
-          <div key={s.id} className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-lg border px-3 py-1.5 text-xs transition-all duration-500 ${i < n ? "border-primary/50 bg-card text-foreground glow-border" : "border-border bg-card/60 text-muted-foreground"}`} style={{ left: `${s.x}%`, top: `${s.y}%` }}>
+          <div key={s.id} className={`absolute -translate-x-1/2 -translate-y-1/2 w-[45%] max-w-44 rounded-lg border px-2 py-1.5 text-center text-xs transition-all duration-500 ${i < n ? "border-primary/50 bg-card text-foreground glow-border" : "border-border bg-card/60 text-muted-foreground"}`} style={{ left: `${s.x}%`, top: `${s.y}%` }}>
             {s.label}
           </div>
         ))}
@@ -132,45 +153,43 @@ function Scan({ onDone }: { onDone: () => void }) {
           ))}
           <li className="flex items-center gap-3">
             <span className={`grid size-6 place-items-center rounded-full border ${n > sources.length ? "border-accent bg-accent/15 text-accent" : "border-border"}`}>{n > sources.length && <Check className="size-3.5" />}</span>
-            <div><div className="text-sm">Cruce de entidades</div><div className="font-mono text-xs text-muted-foreground">{n > sources.length ? "2.140 relaciones entre personas, deals y documentos" : "…"}</div></div>
+            <div><div className="text-sm">Cruce de entidades</div><div className="font-mono text-xs text-muted-foreground">{n > sources.length ? scenario.relations : "…"}</div></div>
           </li>
         </ul>
         <p className="mt-6 text-xs text-muted-foreground">Datos de demostración precargados · no se requieren credenciales.</p>
-        <button disabled={!done} onClick={onDone} className="mt-6 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-40">
+        <Button disabled={!done} onClick={onDone} className="mt-6 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-40">
           Ver mi diagnóstico <ArrowRight className="size-4" />
-        </button>
+        </Button>
       </div>
     </div>
   );
 }
 
-function Aha({ role, pain, onReset, onChangePain }: { role: string; pain: string | null; onReset: () => void; onChangePain: () => void }) {
-  const focus = pain ? pains.indexOf(pain) : -1;
+function Aha({ role, scenario, onReset, onChangePain }: { role: string; scenario: ScanScenario; onReset: () => void; onChangePain: () => void }) {
   const tone = { warning: "text-warning", destructive: "text-destructive", accent: "text-accent" } as const;
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-primary">Diagnóstico inicial · {role}</p>
-        <div className="flex gap-2">
-          <button onClick={onChangePain} className="rounded-lg border border-border px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground">Cambiar dolor</button>
-          <button onClick={onReset} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"><RotateCcw className="size-3.5" />Reiniciar demo</button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={onChangePain} className="rounded-lg border border-border px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground">Cambiar escenario / dolor</Button>
+          <Button variant="outline" size="sm" onClick={onReset} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"><RotateCcw className="size-3.5" />Reiniciar demo</Button>
         </div>
       </div>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight md:text-4xl">En 6 segundos encontramos <span className="text-bio">$184.500 en riesgo</span></h1>
-      <p className="mt-2 max-w-2xl text-muted-foreground">Esto es lo que tu equipo no está viendo hoy.</p>
-      <div className={`${card} mt-8 p-6 glow-border`}>
+      <h1 className="mt-2 text-3xl font-semibold tracking-tight md:text-4xl"><span className="text-bio">{scenario.risk}</span></h1>
+      <p className="mt-2 max-w-2xl text-muted-foreground">{scenario.pain} · Esto es lo que tu equipo no está viendo hoy.</p>
+      <section className="mt-8 border-y border-border py-6">
         <div className="flex items-center justify-between"><span className="text-sm font-medium">¡Aha! Puntos ciegos detectados</span><ModelTag model="Claude" task="análisis" /></div>
         <div className="mt-6 grid gap-4 md:grid-cols-3">
-          {blindSpots.map((b, i) => (
-            <div key={b.kind} className={`relative rounded-lg border p-5 transition ${i === focus ? "border-primary/70 bg-primary/5 glow-border" : focus >= 0 ? "border-border bg-surface opacity-70" : "border-border bg-surface"}`}>
-              {i === focus && <span className="absolute right-3 top-3 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-primary">Tu dolor</span>}
+          {scenario.blindSpots.map((b) => (
+            <div key={b.kind} className="rounded-lg border border-border bg-surface p-5">
               <div className={`text-4xl font-semibold ${tone[b.tone]}`}>{b.value}</div>
               <div className="mt-2 font-medium">{b.kind}</div>
               <div className="mt-1 text-sm text-muted-foreground">{b.detail}</div>
             </div>
           ))}
         </div>
-      </div>
+      </section>
       <div className="mt-6 grid gap-4 md:grid-cols-3">
         {[
           { to: "/radar" as const, t: "Reactivar deals fríos", d: "Lista priorizada + follow-up en 1 clic" },

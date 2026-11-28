@@ -13,6 +13,106 @@ export const blindSpots = [
   { kind: "Silos Ventas ↔ Ops", value: "5", detail: "Deals cerrados sin checklist de implementación", tone: "accent" },
 ] as const;
 
+export type ScanSource = { id: string; label: string; items: string; x: number; y: number };
+export type ScanScenario = {
+  id: string; pain: string; role: string; risk: string; riskAmount: number | null;
+  sources: ScanSource[]; relations: string;
+  blindSpots: readonly { kind: string; value: string; detail: string; tone: "warning" | "destructive" | "accent" }[];
+};
+
+function scanSources(entries: [string, string][]): ScanSource[] {
+  return entries.map(([label, items], i) => ({ id: label, label, items, x: i % 2 === 0 ? 25 : 75, y: i < 2 ? 20 : 80 }));
+}
+
+export const scanScenarios: [ScanScenario, ...ScanScenario[]] = [
+  {
+    id: "pipeline", pain: "Pipeline dormido y deals fríos", role: "Head of Sales",
+    risk: "$184.500 en riesgo", riskAmount: 184500,
+    sources: scanSources(sources.map((source) => [source.label, source.items])),
+    relations: "2.140 relaciones entre personas, deals y documentos", blindSpots,
+  },
+  {
+    id: "churn", pain: "Churn oculto y fuga en renovaciones", role: "Customer Success / RevOps",
+    risk: "$96.000 ARR en riesgo inminente", riskAmount: 96000,
+    sources: scanSources([
+      ["Zendesk / Intercom", "310 tickets de soporte"],
+      ["Gong · soporte", "82 llamadas de quejas"],
+      ["Mixpanel / Telemetría", "14 caídas de actividad en producto"],
+      ["HubSpot CRM", "Cuentas clave y renovaciones de Q1"],
+    ]),
+    relations: "Tickets, quejas, actividad de producto y renovaciones cruzados",
+    blindSpots: [
+      { kind: "Cuentas con caída de uso", value: "3", detail: "Cuentas clave redujeron logins un 40% tras el último bug", tone: "warning" },
+      { kind: "Tickets críticos sin resolver", value: "5", detail: "Incidencias críticas de soporte aún abiertas", tone: "destructive" },
+      { kind: "Renovaciones en Q1 en riesgo", value: "2", detail: "Renovaciones expuestas a churn por quejas y caída de actividad", tone: "accent" },
+    ],
+  },
+  {
+    id: "margin", pain: "Fuga de margen por descuentos no autorizados", role: "CFO / Finanzas",
+    risk: "$42.000 en margen no presupuestado", riskAmount: 42000,
+    sources: scanSources([
+      ["Slack · #finanzas-deals", "28 hilos de negociación en Slack"],
+      ["Stripe Billing", "45 facturas con descuento"],
+      ["HubSpot CRM", "Deals y aprobaciones de descuento"],
+      ["Google Drive · contratos", "12 contratos firmados · PDFs"],
+    ]),
+    relations: "Aprobaciones, descuentos, facturas y condiciones contractuales cruzados",
+    blindSpots: [
+      { kind: "Descuentos sin aprobación", value: "3", detail: "Contratos con 25–30% de descuento sin aprobación de Finanzas", tone: "destructive" },
+      { kind: "Facturas desfasadas en Stripe", value: "4", detail: "Descuentos facturados que no coinciden con lo contratado", tone: "warning" },
+      { kind: "Condiciones de pago anual rotas", value: "2", detail: "Condiciones de pago anual incumplidas", tone: "accent" },
+    ],
+  },
+  {
+    id: "delivery", pain: "Cuellos de botella en delivery y SLAs rotos", role: "Operaciones / Delivery",
+    risk: "4 contratos con riesgo de penalización por SLA ($35.000)", riskAmount: 35000,
+    sources: scanSources([
+      ["Linear / Jira", "24 épicas en Linear"],
+      ["Gong · llamadas de cierre", "9 compromisos de entrega en llamadas"],
+      ["Slack · #deploy-ops", "Bloqueos y dependencias de delivery"],
+      ["Notion Specs", "5 SLAs especiales"],
+    ]),
+    relations: "Compromisos de venta, capacidad técnica y SLAs cruzados",
+    blindSpots: [
+      { kind: "Contratos con SLA en riesgo", value: "4", detail: "Entrega prometida en 7 días vs. 21 días reales del equipo técnico", tone: "destructive" },
+      { kind: "Dependencias no levantadas", value: "3", detail: "Dependencias técnicas sin resolver para cumplir los compromisos", tone: "warning" },
+      { kind: "Tickets bloqueados", value: "6", detail: "Tickets de implementación bloqueados en delivery", tone: "accent" },
+    ],
+  },
+  {
+    id: "orphan", pain: "Cuentas huérfanas por rotación de vendedores", role: "Head of Sales",
+    risk: "$145.000 en 5 cuentas reasignadas sin contexto", riskAmount: 145000,
+    sources: scanSources([
+      ["Gmail · rep saliente", "1.420 correos archivados"],
+      ["Google Meet", "38 videollamadas grabadas"],
+      ["Notion · notas personales", "Objeciones de las últimas reuniones"],
+      ["HubSpot CRM", "12 cuentas reasignadas"],
+    ]),
+    relations: "Correos, reuniones y notas del rep saliente vinculados a las cuentas reasignadas",
+    blindSpots: [
+      { kind: "Cuentas reasignadas sin contexto", value: "5", detail: "$145.000 en cuentas sin continuidad comercial", tone: "warning" },
+      { kind: "Objeciones atrapadas en Notion", value: "—", detail: "Objeciones clave de las últimas reuniones en Notion personal sin subir a HubSpot", tone: "destructive" },
+      { kind: "Contactos clave sin registrar", value: "4", detail: "Contactos clave ausentes de HubSpot tras la reasignación", tone: "accent" },
+    ],
+  },
+  {
+    id: "legal", pain: "Cláusulas de riesgo legal no autorizadas", role: "Legal / Compliance",
+    risk: "2 contratos enterprise con cláusulas de riesgo crítico", riskAmount: null,
+    sources: scanSources([
+      ["Google Drive / SharePoint", "87 contratos ejecutados"],
+      ["DocuSign", "29 addendums"],
+      ["Gmail de Legal", "14 cláusulas modificadas"],
+      ["Slack · #legal-review", "Revisiones y vistos buenos de Legal"],
+    ]),
+    relations: "Contratos ejecutados, versiones, cláusulas y aprobaciones legales cruzados",
+    blindSpots: [
+      { kind: "Contratos de riesgo crítico", value: "2", detail: "Indemnización ilimitada y penalizaciones de soporte 24/7 firmadas sin el visto bueno de Legal", tone: "destructive" },
+      { kind: "Addendums sin versión final", value: "4", detail: "Addendums sin versión final documentada", tone: "warning" },
+      { kind: "NDA vencido", value: "1", detail: "Acuerdo de confidencialidad vencido", tone: "accent" },
+    ],
+  },
+];
+
 export type ColdDeal = {
   id: string; company: string; contact: string; role: string; amount: number; days: number;
   stage: string; channel: "Llamada" | "Correo"; objection: string; quote: string; quoteSource: string;
