@@ -54,8 +54,10 @@ export const ledgerConditions = [
   { label: "Expansión a 3 regiones confirmada", done: false, evidence: "Sin mención desde el 2 oct" },
 ];
 
+export type ClosedDeal = typeof closedDeal;
+
 export const closedDeal = {
-  company: "Globex Corporation", amount: 84000, closed: "08 oct 2026", owner: "Sofía Vega",
+  id: "globex", company: "Globex Logistics", amount: 84000, closed: "08 oct 2026", owner: "Sofía Vega",
   sales: { margin: "61%", listPrice: "$120.000", discount: "30%", commission: "$6.720 (8%)", paymentTerms: "Anual anticipado" },
   ops: {
     checklist: [
@@ -69,5 +71,25 @@ export const closedDeal = {
     contacts: "Juan Paredes (CTO Globex) · jparedes@globex.demo",
   },
 };
+
+export const closedDeals: ClosedDeal[] = [
+  closedDeal,
+  {
+    id: "stark", company: "Stark AI", amount: 126000, closed: "21 nov 2026", owner: "Andrés Lira",
+    sales: { margin: "68%", listPrice: "$140.000", discount: "10%", commission: "$10.080 (8%)", paymentTerms: "Trimestral · net 30" },
+    ops: {
+      checklist: [
+        { t: "Kickoff con equipo de datos de Stark AI", done: true },
+        { t: "Revisión de seguridad SOC 2 + DPA firmado", done: true },
+        { t: "Conector con Snowflake", done: true },
+        { t: "API de ingesta en tiempo real", done: false },
+        { t: "Workshop con 12 data scientists", done: false },
+        { t: "Revisión de adopción a 30 días", done: false },
+      ],
+      slas: [{ k: "Disponibilidad", v: "99,95%" }, { k: "Respuesta P1", v: "30 min" }, { k: "Go-live comprometido", v: "20 ene 2027" }],
+      contacts: "Elena Mora (Head of Data, Stark AI) · emora@starkai.demo",
+    },
+  },
+];
 
 export const fmt = (n: number) => "$" + n.toLocaleString("es-ES");

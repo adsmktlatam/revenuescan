@@ -37,14 +37,16 @@ function Radar() {
   const [selId, setSelId] = useState(coldDeals[0]!.id);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [sent, setSent] = useState<Record<string, boolean>>({});
-  const [loading, setLoading] = useState(false);
+  const [loadingIds, setLoadingIds] = useState<Record<string, boolean>>({});
   const sel = coldDeals.find((d) => d.id === selId) ?? coldDeals[0]!;
   const total = coldDeals.reduce((a, d) => a + d.amount, 0);
   const draft = drafts[sel.id];
+  const loading = !!loadingIds[sel.id];
 
   const generate = () => {
-    setLoading(true);
-    setTimeout(() => { setDrafts((p) => ({ ...p, [sel.id]: draftFor(sel) })); setLoading(false); }, 900);
+    const deal = sel;
+    setLoadingIds((p) => ({ ...p, [deal.id]: true }));
+    setTimeout(() => { setDrafts((p) => ({ ...p, [deal.id]: draftFor(deal) })); setLoadingIds((p) => ({ ...p, [deal.id]: false })); }, 900);
   };
 
   return (
@@ -68,12 +70,12 @@ function Radar() {
               </div>
               <div className="mt-3 flex items-center justify-between text-xs">
                 <span className="inline-flex items-center gap-1 text-muted-foreground"><AlertTriangle className="size-3 text-warning" />{d.objection}</span>
-                {sent[d.id] ? <span className="text-primary">Enviado ✓</span> : <span className="font-mono text-muted-foreground">prioridad {d.score}</span>}
+                {sent[d.id] ? <span className="text-primary">Enviado ✓</span> : loadingIds[d.id] ? <span className="animate-pulse text-primary">redactando…</span> : drafts[d.id] ? <span className="text-accent">Borrador listo</span> : <span className="font-mono text-muted-foreground">prioridad {d.score}</span>}
               </div>
             </button>
           ))}
         </div>
-        <div className="space-y-4">
+        <div key={sel.id} className="space-y-4 animate-in fade-in slide-in-from-right-2 duration-300">
           <div className={`${card} p-5`}>
             <div className="flex items-center justify-between"><span className="text-xs uppercase tracking-wider text-muted-foreground">Objeción clave detectada</span><ModelTag model="Claude" task="análisis" /></div>
             <h3 className="mt-2 text-xl font-semibold">{sel.objection}</h3>

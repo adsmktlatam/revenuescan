@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Lock, CheckCircle2, Circle, ShieldCheck, Eye } from "lucide-react";
 import { AppShell, PageHead, card } from "@/components/AppShell";
-import { closedDeal as d, fmt } from "@/lib/seed";
+import { closedDeals, fmt } from "@/lib/seed";
 
 export const Route = createFileRoute("/handoff")({
   head: () => ({
@@ -29,10 +29,23 @@ const policy = [
 
 function Handoff() {
   const [view, setView] = useState<"sales" | "ops">("sales");
+  const [dealId, setDealId] = useState(closedDeals[0]!.id);
+  const [checks, setChecks] = useState<Record<string, boolean[]>>(() => Object.fromEntries(closedDeals.map((c) => [c.id, c.ops.checklist.map((t) => t.done)])));
+  const d = closedDeals.find((c) => c.id === dealId) ?? closedDeals[0]!;
+  const state = checks[d.id] ?? [];
+  const doneCount = state.filter(Boolean).length;
+  const toggle = (i: number) => setChecks((p) => ({ ...p, [d.id]: (p[d.id] ?? []).map((v, k) => (k === i ? !v : v)) }));
   const isSales = view === "sales";
   return (
     <AppShell>
       <PageHead kicker="Caso de uso 03" title="Hand-off inteligente · Paredes Celulares" sub="Un acuerdo recién cerrado, dos áreas, dos vistas. Mycelium aplica las reglas de acceso automáticamente." />
+      <div className="mb-4 flex flex-wrap gap-2">
+        {closedDeals.map((c) => (
+          <button key={c.id} onClick={() => setDealId(c.id)} aria-pressed={c.id === d.id} className={`rounded-full border px-3 py-1.5 text-sm transition ${c.id === d.id ? "border-primary/60 bg-primary/10 text-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}>
+            {c.company}
+          </button>
+        ))}
+      </div>
       <div className="mb-6 inline-flex rounded-lg border border-border bg-surface p-1" role="tablist">
         {(["sales", "ops"] as const).map((v) => (
           <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className={`flex items-center gap-2 rounded-md px-4 py-2 text-sm transition ${view === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
@@ -42,7 +55,7 @@ function Handoff() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-        <div className={`${card} p-6 glow-border`}>
+        <div key={d.id} className={`${card} p-6 glow-border animate-in fade-in`}>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
             <div className="min-w-0">
               <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs text-primary">Cerrado ganado · {d.closed}</span>
@@ -62,11 +75,15 @@ function Handoff() {
           ) : (
             <div key="o" className="mt-6 space-y-6 animate-in fade-in">
               <div>
-                <h3 className="text-sm font-medium">Checklist de implementación</h3>
+                <div className="flex items-center justify-between"><h3 className="text-sm font-medium">Checklist de implementación</h3><span className="font-mono text-xs text-muted-foreground">{doneCount}/{state.length} completadas</span></div>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary transition-all duration-300" style={{ width: `${state.length ? (doneCount / state.length) * 100 : 0}%` }} /></div>
                 <ul className="mt-3 space-y-2">
-                  {d.ops.checklist.map((c) => (
-                    <li key={c.t} className="flex items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm">
-                      {c.done ? <CheckCircle2 className="size-4 text-primary" /> : <Circle className="size-4 text-muted-foreground" />}{c.t}
+                  {d.ops.checklist.map((c, i) => (
+                    <li key={c.t}>
+                      <button role="checkbox" aria-checked={!!state[i]} onClick={() => toggle(i)} className="flex w-full items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2.5 text-left text-sm transition hover:border-primary/40">
+                        {state[i] ? <CheckCircle2 className="size-4 shrink-0 text-primary" /> : <Circle className="size-4 shrink-0 text-muted-foreground" />}
+                        <span className={state[i] ? "text-muted-foreground line-through" : ""}>{c.t}</span>
+                      </button>
                     </li>
                   ))}
                 </ul>
