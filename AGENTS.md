@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Demo data lives in src/lib/seed.ts; screens simulate AI (no gateway calls) so the pitch works offline without credentials.
+- Shared nav, engine selector and page header live in src/components/AppShell.tsx; each route wraps itself in AppShell.
