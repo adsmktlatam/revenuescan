@@ -1,6 +1,6 @@
 # Revenuescan
 
-Crear la solución para el reto "Mycelium: Comienza con tu segundo cerebro", enfocado en Revenue Operations y Ventas B2B.
+"Mycelium: Comienza con tu segundo cerebro", enfocado en Revenue Operations y Ventas B2B.
 
 Requisitos y estructura del prototipo navegable:
 
